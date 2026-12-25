@@ -132,3 +132,4 @@ p { margin: 0; }
 .card-face.red { color: #B3261E; }
 .card-face.dim { opacity: .35; }
 .hands-hint { text-align: center; font-size: 12px; color: var(--outline); padding-top: 6px; }
+.dialog .btn { padding: 8px 12px; }

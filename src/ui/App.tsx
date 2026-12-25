@@ -192,7 +192,8 @@ function HomeScreen({ store, toast, onChips, onOpen }: { store: Store; toast: (t
                 shareGamesFile([g], g.title).catch(() => toast('Не удалось сохранить файл'))
               }}
             >
-              Файлом игры (для импорта)
+              {/* Скобки неразрывные: не влезло в строку — переносится «(для импорта)» целиком */}
+              Файлом игры {'(для\u00A0импорта)'}
             </button>
             <p class="muted small">Файл игры открывается в PokerTools на другом телефоне — Android или iPhone — через «Импорт игр»: игра добавится, ничего не удалив.</p>
           </div>
