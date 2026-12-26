@@ -7,6 +7,7 @@ import { exportJson, importText, parseExport, Store } from '../logic/store'
 import { shareFile } from '../vision/photo'
 import { CalibrationScreen, ChipsScreen } from './ChipsScreens'
 import { Confirm, Dialog, Felt, Page, Panel, Toast } from './components'
+import { infographicFile } from './infographic'
 import { PokerHands } from './PokerHands'
 import { StackScreen } from './StackScreen'
 
@@ -38,6 +39,47 @@ async function shareGameText(g: Game, toast: (t: string) => void) {
   }
   await navigator.clipboard?.writeText(text)
   toast('Текст скопирован')
+}
+
+async function shareGameImage(g: Game, toast: (t: string) => void) {
+  try {
+    await shareFile(await infographicFile(g))
+  } catch {
+    toast('Не удалось создать картинку')
+  }
+}
+
+/** «Поделиться игрой»: итоги картинкой или текстом, либо файлом игры для импорта на другом телефоне. */
+function ShareDialog({ game, toast, onClose }: { game: Game; toast: (t: string) => void; onClose: () => void }) {
+  const run = (f: () => unknown) => () => {
+    onClose()
+    f()
+  }
+  return (
+    <Dialog
+      title="Поделиться игрой"
+      onClose={onClose}
+      actions={
+        <button class="text-btn" onClick={onClose}>
+          Отмена
+        </button>
+      }
+    >
+      <div class="column">
+        <button class="btn wide" onClick={run(() => shareGameImage(game, toast))}>
+          Результаты картинкой
+        </button>
+        <button class="btn outlined wide" onClick={run(() => shareGameText(game, toast))}>
+          Результаты текстом
+        </button>
+        <button class="btn outlined wide" onClick={run(() => shareGamesFile([game], game.title).catch(() => toast('Не удалось сохранить файл')))}>
+          {/* Скобки неразрывные: не влезло в строку — переносится «(для импорта)» целиком */}
+          Файлом игры {'(для\u00A0импорта)'}
+        </button>
+        <p class="muted small">Файл игры открывается в PokerTools на другом телефоне — Android или iPhone — через «Импорт игр»: игра добавится, ничего не удалив.</p>
+      </div>
+    </Dialog>
+  )
 }
 
 export function App() {
@@ -163,42 +205,7 @@ function HomeScreen({ store, toast, onChips, onOpen }: { store: Store; toast: (t
           Версия V4 для iPhone (сборка {__APP_VERSION__})
         </Dialog>
       )}
-      {sharing && (
-        <Dialog
-          title="Поделиться игрой"
-          onClose={() => setSharing(null)}
-          actions={
-            <button class="text-btn" onClick={() => setSharing(null)}>
-              Отмена
-            </button>
-          }
-        >
-          <div class="column">
-            <button
-              class="btn wide"
-              onClick={() => {
-                const g = sharing
-                setSharing(null)
-                shareGameText(g, toast)
-              }}
-            >
-              Результаты текстом
-            </button>
-            <button
-              class="btn outlined wide"
-              onClick={() => {
-                const g = sharing
-                setSharing(null)
-                shareGamesFile([g], g.title).catch(() => toast('Не удалось сохранить файл'))
-              }}
-            >
-              {/* Скобки неразрывные: не влезло в строку — переносится «(для импорта)» целиком */}
-              Файлом игры {'(для\u00A0импорта)'}
-            </button>
-            <p class="muted small">Файл игры открывается в PokerTools на другом телефоне — Android или iPhone — через «Импорт игр»: игра добавится, ничего не удалив.</p>
-          </div>
-        </Dialog>
-      )}
+      {sharing && <ShareDialog game={sharing} toast={toast} onClose={() => setSharing(null)} />}
       {deleting && (
         <Confirm
           text={`Удалить «${deleting.title}»?`}
@@ -219,6 +226,7 @@ function GameScreen({ store, game, toast, onBack, onChips, onStack }: { store: S
   const [rate, setRate] = useState(kopToInput(game.rateKop))
   const [hands, setHands] = useState(false)
   const [removing, setRemoving] = useState<Player | null>(null)
+  const [sharing, setSharing] = useState(false)
   const [removingRebuy, setRemovingRebuy] = useState<[number, number] | null>(null)
   const counting = game.phase === 'COUNTING' || game.phase === 'FINISHED'
   const money = (s: Player['start']) => rub(stackTotal(s, game.chips) * game.rateKop)
@@ -335,7 +343,7 @@ function GameScreen({ store, game, toast, onBack, onChips, onStack }: { store: S
           </button>
         )}
         <div class="row">
-          <button class="btn outlined grow" onClick={() => shareGameText(game, toast)}>
+          <button class="btn outlined grow" onClick={() => setSharing(true)}>
             Поделиться
           </button>
           <button class="btn outlined grow" onClick={() => shareGamesFile([game], game.title).catch(() => toast('Не удалось сохранить файл'))}>
@@ -343,6 +351,7 @@ function GameScreen({ store, game, toast, onBack, onChips, onStack }: { store: S
           </button>
         </div>
       </Page>
+      {sharing && <ShareDialog game={game} toast={toast} onClose={() => setSharing(false)} />}
       {hands && game.phase === 'PLAYING' && <PokerHands onClose={() => setHands(false)} />}
       {removing && (
         <Confirm
