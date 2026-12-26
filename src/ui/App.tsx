@@ -114,15 +114,6 @@ function HomeScreen({ store, toast, onChips, onOpen }: { store: Store; toast: (t
         <button class="btn outlined wide" onClick={onChips}>
           Фишки и калибровка
         </button>
-        <div class="row">
-          <button class="btn outlined grow" onClick={() => file.current?.click()}>
-            Импорт игр
-          </button>
-          <button class="btn outlined grow" disabled={store.games.length === 0} onClick={() => shareGamesFile(store.games, 'все игры').catch(() => toast('Не удалось сохранить файл'))}>
-            Экспорт всех
-          </button>
-          <input ref={file} type="file" accept=".json,application/json,text/plain" hidden onChange={importFile} />
-        </div>
         {store.games.length === 0 && <p>Сохранённых игр пока нет.</p>}
         {store.games.map(g => (
           <section class="card clickable" onClick={() => onOpen(g.id)}>
@@ -149,6 +140,15 @@ function HomeScreen({ store, toast, onChips, onOpen }: { store: Store; toast: (t
             </div>
           </section>
         ))}
+        <div class="row">
+          <button class="btn outlined grow" onClick={() => file.current?.click()}>
+            Импорт игр
+          </button>
+          <button class="btn outlined grow" disabled={store.games.length === 0} onClick={() => shareGamesFile(store.games, 'все игры').catch(() => toast('Не удалось сохранить файл'))}>
+            Экспорт всех
+          </button>
+          <input ref={file} type="file" accept=".json,application/json,text/plain" hidden onChange={importFile} />
+        </div>
       </Page>
       {about && (
         <Dialog
